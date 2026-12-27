@@ -244,7 +244,29 @@ Faaiz Ahmed
 MERN Stack Developer | Exploring AI & Blockchain
 ## 🚀 Deployment (Production)
 
-### Backend services → Render (free tier)
+### Backend services → Koyeb (free, no card) or Render
+
+**Koyeb (recommended — no card required):**
+
+Create two services at [koyeb.com](https://koyeb.com) → **Create App → Add Service → GitHub** → select this repo:
+
+| Setting | Service 1: `waste-sort-api` | Service 2: `waste-sort-ai` |
+|---|---|---|
+| Root directory | `backend/base_server` | `backend` |
+| Builder | Dockerfile (`Dockerfile`) | Dockerfile (`Dockerfile`) |
+| Port | `3000` | `8000` |
+| Env vars | see below | none needed |
+
+Env vars for `waste-sort-api`:
+- `DATABASE_URL` — MongoDB Atlas connection string
+- `SALT_ROUNDS` — `10`
+- `ACCESS_TOKEN_SECRET` / `REFRESH_TOKEN_SECRET` — random strings
+- `EMAIL_SERVICE_API_KEY` — Resend key (optional)
+- `NODE_ENV` — `production`
+
+Each service gets a `https://<name>.koyeb.app` URL.
+
+**Render alternative:** the repo also includes `render.yaml` — a Render Blueprint that creates both backend services automatically:
 
 The repo includes `render.yaml` — a Render Blueprint that creates both backend services automatically:
 
