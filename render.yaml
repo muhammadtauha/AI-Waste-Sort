@@ -1,0 +1,36 @@
+services:
+  # Express REST API (auth, classifications, gamification, location)
+  - type: web
+    name: waste-sort-api
+    runtime: node
+    rootDir: backend/base_server
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: node dist/bin/server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: SALT_ROUNDS
+        value: "10"
+      - key: ACCESS_TOKEN_SECRET
+        sync: false
+      - key: REFRESH_TOKEN_SECRET
+        sync: false
+      - key: EMAIL_SERVICE_API_KEY
+        sync: false
+
+  # Python AI inference service (YOLO waste detection)
+  - type: web
+    name: waste-sort-ai
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements-deploy.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12"

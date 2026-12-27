@@ -242,3 +242,38 @@ MIT License
 
 Faaiz Ahmed
 MERN Stack Developer | Exploring AI & Blockchain
+## 🚀 Deployment (Production)
+
+### Backend services → Render (free tier)
+
+The repo includes `render.yaml` — a Render Blueprint that creates both backend services automatically:
+
+1. Go to [dashboard.render.com](https://dashboard.render.com) → **New → Blueprint**
+2. Connect this GitHub repo (`muhammadtauha/AI-Waste-Sort`) and apply
+3. When prompted, fill in the env vars:
+   - `DATABASE_URL` — your MongoDB Atlas connection string
+   - `ACCESS_TOKEN_SECRET` / `REFRESH_TOKEN_SECRET` — random strings
+   - `EMAIL_SERVICE_API_KEY` — Resend key (optional, can leave blank)
+
+Render will create:
+- `waste-sort-api` → Express API (builds `base_server`, serves `/v1`)
+- `waste-sort-ai` → Python AI service (builds `backend/`, serves `/scan` on `$PORT`)
+
+Note: free tier services **sleep after 15 min idle** — first request takes ~30–60s to wake.
+
+### MongoDB Atlas
+
+Add `0.0.0.0/0` to the cluster's **Network Access → IP Access List** so Render can reach the database.
+
+### Frontend → Vercel
+
+1. Import the repo in [vercel.com](https://vercel.com), set **Root Directory** to `ai-waste-sort`
+2. Add env vars (Settings → Environment Variables):
+   - `VITE_REST_API_URL` = `https://waste-sort-api.onrender.com/v1`
+   - `VITE_AI_API_URL` = `https://waste-sort-ai.onrender.com`
+3. Deploy — Vercel auto-detects Vite, no build config needed
+
+### Verify
+
+- `https://waste-sort-api.onrender.com/v1/health` (or `/v1` root)
+- `https://waste-sort-ai.onrender.com/health` → should show `"mode": "waste_model"`
