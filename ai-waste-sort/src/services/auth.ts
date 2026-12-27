@@ -1,4 +1,4 @@
-import { restApi } from '../lib/api';
+import { authApi } from '../lib/api';
 
 export interface User {
     _id: string;
@@ -47,32 +47,33 @@ export interface AuthResponse {
 }
 
 export const login = async (credentials: LoginRequest): Promise<AuthResponse> => {
-    const response = await restApi.post('/login', credentials);
+    const response = await authApi.login(credentials.email, credentials.password);
     
     // Store tokens in localStorage
-    if (response.data.success) {
-        localStorage.setItem('accessToken', response.data.data.accessToken);
-        localStorage.setItem('refreshToken', response.data.data.refreshToken);
-        localStorage.setItem('user', JSON.stringify(response.data.data.user));
+    if (response.success) {
+        localStorage.setItem('accessToken', response.data.accessToken);
+        localStorage.setItem('refreshToken', response.data.refreshToken);
+        localStorage.setItem('user', JSON.stringify(response.data.user));
     }
     
-    return response.data;
+    return response;
 };
 
 export const register = async (userData: RegisterRequest): Promise<AuthResponse> => {
-    const response = await restApi.post('/register', userData);
-    return response.data;
+    const response = await authApi.register(userData);
+    if (response.success) {
+        localStorage.setItem('accessToken', response.data.accessToken);
+        localStorage.setItem('refreshToken', response.data.refreshToken);
+        localStorage.setItem('user', JSON.stringify(response.data.user));
+    }
+    return response;
 };
 
 export const logout = async (): Promise<void> => {
-    try {
-        await restApi.put('/logout');
-    } finally {
-        // Clear local storage regardless of API response
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('user');
-    }
+    // Clear local storage regardless of API response
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
 };
 
 export const getCurrentUser = (): User | null => {

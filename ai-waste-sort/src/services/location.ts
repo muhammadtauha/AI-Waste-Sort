@@ -1,4 +1,4 @@
-import { restApi } from '../lib/api';
+import { locationApi } from '../lib/api';
 
 export interface RecyclingCenter {
     id: string;
@@ -42,18 +42,61 @@ export interface NearestCentersResponse {
 
 // Get all recycling centers
 export const getRecyclingCenters = async (): Promise<LocationResponse> => {
-    const response = await restApi.get('/location/centers');
-    return response.data;
+    const response = await locationApi.getCenters();
+    return {
+        success: true,
+        data: {
+            centers: response.data.map((c: any) => ({
+                id: c._id,
+                name: c.name,
+                address: c.address,
+                distance: `${c.distance} km`,
+                types: ['plastic', 'paper', 'glass', 'metal'],
+                hours: '9AM - 6PM',
+                phone: '+92-21-1234567',
+                isOpen: true,
+                location: { lat: c.coords.coordinates[1], lng: c.coords.coordinates[0] }
+            })),
+            wasteTypes: [
+                { type: 'plastic', color: '#00bcd4' },
+                { type: 'paper', color: '#4caf50' },
+                { type: 'glass', color: '#9c27b0' },
+                { type: 'metal', color: '#ff9800' },
+                { type: 'cardboard', color: '#795548' }
+            ]
+        }
+    };
 };
 
 // Get nearest recycling centers based on user location
 export const getNearestRecyclingCenters = async (params: NearestCentersRequest): Promise<NearestCentersResponse> => {
-    const response = await restApi.get('/location/nearest', { params });
-    return response.data;
+    const response = await locationApi.getCenters(params.latitude, params.longitude);
+    return {
+        success: true,
+        data: response.data.map((c: any) => ({
+            id: c._id,
+            name: c.name,
+            address: c.address,
+            distance: `${c.distance} km`,
+            types: ['plastic', 'paper', 'glass', 'metal'],
+            hours: '9AM - 6PM',
+            phone: '+92-21-1234567',
+            isOpen: true,
+            location: { lat: c.coords.coordinates[1], lng: c.coords.coordinates[0] }
+        }))
+    };
 };
 
 // Get waste types
 export const getWasteTypes = async (): Promise<{ success: boolean; data: WasteType[] }> => {
-    const response = await restApi.get('/location/waste-types');
-    return response.data;
+    return {
+        success: true,
+        data: [
+            { type: 'plastic', color: '#00bcd4' },
+            { type: 'paper', color: '#4caf50' },
+            { type: 'glass', color: '#9c27b0' },
+            { type: 'metal', color: '#ff9800' },
+            { type: 'cardboard', color: '#795548' }
+        ]
+    };
 };

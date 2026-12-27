@@ -1,4 +1,4 @@
-import { restApi } from '../lib/api';
+import { gamificationApi } from '../lib/api';
 
 export interface GameUser {
     _id: string;
@@ -44,8 +44,8 @@ export const recordClassification = async (
     label: string,
     confidence: number
 ): Promise<ClassificationResult> => {
-    const response = await restApi.post('/game/classify', { label, confidence });
-    return response.data;
+    const response = await gamificationApi.awardPoints({ label, confidence });
+    return response;
 };
 
 export interface MyStats {
@@ -64,20 +64,20 @@ export interface RedeemResult {
 
 // Get current user's gamification stats
 export const getMyStats = async (): Promise<MyStats> => {
-    const response = await restApi.get('/game/me');
-    return response.data.data;
+    const response = await gamificationApi.getStats();
+    return response.data;
 };
 
 // Redeem points for a reward
 export const redeemReward = async (pointsCost: number, label: string): Promise<RedeemResult> => {
-    const response = await restApi.post('/game/redeem', { pointsCost, label });
-    return response.data;
+    const response = await gamificationApi.redeemPoints();
+    return response;
 };
 
 // Get global leaderboard (top 10 by points)
 export const getLeaderboard = async (currentUserId?: string): Promise<LeaderboardEntry[]> => {
-    const response = await restApi.get('/game/leaderboard');
-    const users: GameUser[] = response.data.data || [];
+    const response = await gamificationApi.getLeaderboard();
+    const users: GameUser[] = response.data || [];
 
     return users.map((user, index) => ({
         rank: index + 1,
