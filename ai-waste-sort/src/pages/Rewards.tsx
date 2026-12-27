@@ -1,7 +1,10 @@
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { toast } from "sonner";
+import { getMyStats, redeemReward } from "@/services/gamification";
 import { 
   Trophy,
   Gift,
@@ -29,9 +32,31 @@ interface Reward {
 }
 
 const Rewards = () => {
-  const currentPoints = 840;
+  const [currentPoints, setCurrentPoints] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [redeeming, setRedeeming] = useState<string | null>(null);
 
-  // Mock data - will be replaced with backend data
+  useEffect(() => {
+    getMyStats()
+      .then((stats) => setCurrentPoints(stats.points))
+      .catch((err) => console.error("Failed to load points:", err))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleRedeem = async (reward: Reward) => {
+    setRedeeming(reward.id);
+    try {
+      const result = await redeemReward(reward.pointsCost, reward.title);
+      setCurrentPoints(result.data.points);
+      toast.success(result.message);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Redemption failed");
+    } finally {
+      setRedeeming(null);
+    }
+  };
+
+  // Milestones are earned automatically once points reach the target
   const milestones: Milestone[] = [
     {
       id: "1",
@@ -39,7 +64,7 @@ const Rewards = () => {
       description: "Complete your first 10 scans",
       targetPoints: 100,
       reward: "Eco Beginner Badge",
-      unlocked: true,
+      unlocked: currentPoints >= 100,
     },
     {
       id: "2",
@@ -47,7 +72,7 @@ const Rewards = () => {
       description: "Reach 500 points",
       targetPoints: 500,
       reward: "Enthusiast Badge + 50 Bonus Points",
-      unlocked: true,
+      unlocked: currentPoints >= 500,
     },
     {
       id: "3",
@@ -55,7 +80,7 @@ const Rewards = () => {
       description: "Reach 1,000 points",
       targetPoints: 1000,
       reward: "Champion Badge + Tree Planting Certificate",
-      unlocked: false,
+      unlocked: currentPoints >= 1000,
     },
     {
       id: "4",
@@ -63,7 +88,7 @@ const Rewards = () => {
       description: "Reach 2,500 points",
       targetPoints: 2500,
       reward: "Hero Badge + Premium Features Unlock",
-      unlocked: false,
+      unlocked: currentPoints >= 2500,
     },
     {
       id: "5",
@@ -71,7 +96,7 @@ const Rewards = () => {
       description: "Reach 5,000 points",
       targetPoints: 5000,
       reward: "Guardian Badge + Exclusive Merchandise",
-      unlocked: false,
+      unlocked: currentPoints >= 5000,
     },
   ];
 
@@ -122,7 +147,7 @@ const Rewards = () => {
             <span className="text-sm text-primary-foreground/80">Your Points</span>
             <Trophy className="w-5 h-5" />
           </div>
-          <p className="text-4xl font-bold">{currentPoints}</p>
+          <p className="text-4xl font-bold">{loading ? "…" : currentPoints}</p>
         </div>
       </Card>
 
@@ -232,12 +257,15 @@ const Rewards = () => {
                 </Badge>
                 <Button
                   size="sm"
-                  disabled={!reward.available || currentPoints < reward.pointsCost}
+                  disabled={!reward.available || currentPoints < reward.pointsCost || redeeming !== null}
+                  onClick={() => handleRedeem(reward)}
                   className="bg-primary hover:bg-primary/90"
                 >
-                  {reward.available && currentPoints >= reward.pointsCost
-                    ? "Redeem"
-                    : "Not Enough Points"}
+                  {redeeming === reward.id
+                    ? "Redeeming..."
+                    : reward.available && currentPoints >= reward.pointsCost
+                      ? "Redeem"
+                      : "Not Enough Points"}
                 </Button>
               </div>
             </Card>

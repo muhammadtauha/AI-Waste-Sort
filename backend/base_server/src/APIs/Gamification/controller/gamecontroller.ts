@@ -122,6 +122,66 @@ export const penalizeIncorrect = async (req: Request, res: Response) => {
     return res.status(500).json({ message: "Server Error" });
   }
 };
+// Get current user's gamification stats
+export const getMyStats = async (req: Request, res: Response) => {
+  try {
+    const authReq = req as unknown as IAuthenticateRequest;
+    const authUser = authReq.authenticatedUser;
+    if (!authUser?.email) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
+    const user = await Gameuser.findOne({ email: authUser.email });
+    const scans = user ? await Prediction.countDocuments({ user: user._id }) : 0;
+
+    return res.json({
+      success: true,
+      data: {
+        points: user?.points ?? 0,
+        badges: user?.badges ?? [],
+        dailyStreak: user?.dailyStreak ?? 0,
+        scans,
+        lastActive: user?.lastActive ?? null,
+      },
+    });
+  } catch (err) {
+    return res.status(500).json({ message: "Server Error" });
+  }
+};
+
+// Redeem points for a reward
+export const redeemReward = async (req: Request, res: Response) => {
+  try {
+    const authReq = req as unknown as IAuthenticateRequest;
+    const authUser = authReq.authenticatedUser;
+    if (!authUser?.email) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+
+    const { pointsCost, label } = req.body;
+    const cost = Number(pointsCost);
+    if (!cost || cost <= 0) {
+      return res.status(400).json({ message: "Valid pointsCost is required" });
+    }
+
+    const user = await getOrCreateGameUser(authUser, authReq.user?.id || authReq.user?._id);
+    if (user.points < cost) {
+      return res.status(400).json({ message: "Not enough points" });
+    }
+
+    user.points -= cost;
+    await user.save();
+
+    return res.json({
+      success: true,
+      message: `${label || "Reward"} redeemed successfully`,
+      data: { points: user.points },
+    });
+  } catch (err) {
+    return res.status(500).json({ message: "Server Error" });
+  }
+};
+
 //leaderboards
 export const getLeaderboard = async (_req: Request, res: Response) => {
   try {

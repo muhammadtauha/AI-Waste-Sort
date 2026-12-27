@@ -48,6 +48,32 @@ export const recordClassification = async (
     return response.data;
 };
 
+export interface MyStats {
+    points: number;
+    badges: string[];
+    dailyStreak: number;
+    scans: number;
+    lastActive: string | null;
+}
+
+export interface RedeemResult {
+    success: boolean;
+    message: string;
+    data: { points: number };
+}
+
+// Get current user's gamification stats
+export const getMyStats = async (): Promise<MyStats> => {
+    const response = await restApi.get('/game/me');
+    return response.data.data;
+};
+
+// Redeem points for a reward
+export const redeemReward = async (pointsCost: number, label: string): Promise<RedeemResult> => {
+    const response = await restApi.post('/game/redeem', { pointsCost, label });
+    return response.data;
+};
+
 // Get global leaderboard (top 10 by points)
 export const getLeaderboard = async (currentUserId?: string): Promise<LeaderboardEntry[]> => {
     const response = await restApi.get('/game/leaderboard');
