@@ -114,8 +114,8 @@ async def scan(file: UploadFile = File(...)):
                     conf = box.conf[0].cpu().numpy()
                     cls = int(box.cls[0].cpu().numpy())
 
-                    # Only accept high confidence detections (90%+ for authenticity)
-                    if conf >= 0.9:
+                    # Accept detections above confidence threshold
+                    if conf >= 0.5:
                         label = class_names[cls]
                         area = float((x2 - x1) * (y2 - y1))
                         area_ratio = float(area / (img_w * img_h)) if img_w and img_h else 0.0

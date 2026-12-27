@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { classifyImage, classifyAndSaveImage, DetectionResult } from "../services/classification";
+import { recordClassification } from "../services/gamification";
 import { getCurrentUser, isAuthenticated } from "../services/auth";
 import WasteScanner from "../components/wasteScanner";
 import CoinAnimation from "../components/CoinAnimation";
@@ -178,6 +179,15 @@ const Scan = () => {
             `classification_${Date.now()}_${det.originalLabel}_${scanResult.imageFile?.name || "image"}`,
             det.originalLabel,
             det.confidence / 100
+          )
+        )
+      );
+
+      // Award gamification points for each saved detection (non-blocking)
+      await Promise.all(
+        scanResult.detections.map((det) =>
+          recordClassification(det.originalLabel, det.confidence / 100).catch((err) =>
+            console.warn("Points not recorded:", err)
           )
         )
       );

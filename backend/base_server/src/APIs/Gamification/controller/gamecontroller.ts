@@ -2,13 +2,39 @@ import { Request, Response } from "express";
 import Gameuser from "../model/Gameuser";
 import Prediction from "../model/predictionmodel";
 import { checkAchievements } from "../model/achievement";
+import { IAuthenticateRequest } from "../../../types/types";
+import { IUser } from "../../user/_shared/types/users.interface";
+
+const getOrCreateGameUser = async (authUser: IUser, userObjectId?: string) => {
+  let user = await Gameuser.findOne({ email: authUser.email });
+  if (!user) {
+    user = await Gameuser.create({
+      name: authUser.name || authUser.email,
+      email: authUser.email,
+      userId: userObjectId,
+    });
+  } else if (userObjectId && !user.userId) {
+    user.userId = userObjectId as never;
+    await user.save();
+  }
+  return user;
+};
 
 export const recordClassification = async (req: Request, res: Response) => {
   try {
-    const { userId, label, confidence } = req.body;
+    const authReq = req as unknown as IAuthenticateRequest;
+    const authUser = authReq.authenticatedUser;
+    if (!authUser?.email) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
 
-    const user = await Gameuser.findById(userId);
-    if (!user) return res.status(404).json({ message: "User not found" });
+    const { label, confidence } = req.body;
+    if (!label || confidence === undefined) {
+      return res.status(400).json({ message: "label and confidence are required" });
+    }
+
+    const user = await getOrCreateGameUser(authUser, authReq.user?.id || authReq.user?._id);
+    const userId = user._id;
 
     // Save prediction log
     const prediction = await Prediction.create({ user: userId, label, confidence });
@@ -64,13 +90,24 @@ export const recordClassification = async (req: Request, res: Response) => {
 //penalizeincorrectness 
 export const penalizeIncorrect = async (req: Request, res: Response) => {
   try {
-    const { userId, predictionId } = req.body;
+    const authReq = req as unknown as IAuthenticateRequest;
+    const authUser = authReq.authenticatedUser;
+    if (!authUser?.email) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
 
-    const user = await Gameuser.findById(userId);
-    if (!user) return res.status(404).json({ message: "User not found" });
+    const { predictionId } = req.body;
+    if (!predictionId) {
+      return res.status(400).json({ message: "predictionId is required" });
+    }
+
+    const user = await getOrCreateGameUser(authUser, authReq.user?.id || authReq.user?._id);
 
     const pred = await Prediction.findById(predictionId);
     if (!pred) return res.status(404).json({ message: "Prediction not found" });
+    if (String(pred.user) !== String(user._id)) {
+      return res.status(403).json({ message: "Cannot penalize another user's prediction" });
+    }
 
     pred.flagged = true;
     await pred.save();
@@ -91,9 +128,16 @@ export const getLeaderboard = async (_req: Request, res: Response) => {
     const users = await Gameuser.find()
       .sort({ points: -1 })
       .limit(10)
-      .select("name points badges dailyStreak");
+      .select("name points badges dailyStreak userId");
 
-    return res.json({ success: true, data: users });
+    const data = await Promise.all(
+      users.map(async (u) => ({
+        ...u.toObject(),
+        scans: await Prediction.countDocuments({ user: u._id }),
+      }))
+    );
+
+    return res.json({ success: true, data });
   } catch (err) {
     return res.status(500).json({ message: "Server Error" });
   }

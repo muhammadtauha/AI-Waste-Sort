@@ -1,8 +1,26 @@
 import axios from 'axios';
 
+// When the app is opened from another device on the LAN (e.g. phone via
+// http://192.168.x.x:5173), "localhost" would point at that device itself.
+// Rewrite localhost URLs to this machine's hostname so API calls still work.
+const resolveHost = (url: string): string => {
+    try {
+        const { hostname } = window.location;
+        if (hostname === 'localhost' || hostname === '127.0.0.1') return url;
+        const parsed = new URL(url);
+        if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+            parsed.hostname = hostname;
+            return parsed.toString().replace(/\/$/, '');
+        }
+        return url;
+    } catch {
+        return url;
+    }
+};
+
 // Get API URLs from environment variables (with fallbacks for development)
-const AI_API_URL = import.meta.env.VITE_AI_API_URL || 'http://localhost:8000';
-const REST_API_URL = import.meta.env.VITE_REST_API_URL || 'http://localhost:3000/v1';
+const AI_API_URL = resolveHost(import.meta.env.VITE_AI_API_URL || 'http://localhost:8000');
+const REST_API_URL = resolveHost(import.meta.env.VITE_REST_API_URL || 'http://localhost:3000/v1');
 
 // Create separate instances for different services
 export const aiApi = axios.create({

@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import { MapPin, Navigation, Clock, Phone, ExternalLink, RefreshCw, Navigation2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,10 +14,18 @@ import {
   type WasteType
 } from "@/services/location";
 
-const MAPTILER_KEY = "3ICfm0j8TB623KZhGyzd";
-
-const buildMapTilerUrl = (lat: number, lng: number, zoom = 13) =>
-  `https://api.maptiler.com/maps/hybrid-v4/?key=${MAPTILER_KEY}#${zoom}/${lat}/${lng}`;
+const markerIcon = (active: boolean) =>
+  L.divIcon({
+    className: "",
+    html: `<div style="
+      width: 28px; height: 28px; border-radius: 50% 50% 50% 0;
+      background: ${active ? "#16a34a" : "#0f766e"};
+      border: 3px solid white; transform: rotate(-45deg);
+      box-shadow: 0 2px 6px rgba(0,0,0,.35);"></div>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 26],
+    popupAnchor: [0, -24],
+  });
 
 const Location = () => {
   const [recyclingCenters, setRecyclingCenters] = useState<RecyclingCenter[]>([]);
@@ -24,13 +34,87 @@ const Location = () => {
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [mapLoading, setMapLoading] = useState(false);
   const [selectedCenter, setSelectedCenter] = useState<RecyclingCenter | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const markersRef = useRef<L.LayerGroup | null>(null);
 
   const mapCenter = selectedCenter?.location || userLocation || { lat: 24.8607, lng: 67.0011 };
 
-  const mapSrc = useMemo(
-    () => buildMapTilerUrl(mapCenter.lat, mapCenter.lng, 12),
-    [mapCenter.lat, mapCenter.lng]
-  );
+  // Initialize the Leaflet map once
+  useEffect(() => {
+    if (!mapContainerRef.current || mapRef.current) return;
+
+    const map = L.map(mapContainerRef.current).setView(
+      [mapCenter.lat, mapCenter.lng],
+      12
+    );
+    const osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19,
+    });
+    const fallbackLayer = L.tileLayer(
+      "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+      {
+        attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+        maxZoom: 19,
+      }
+    );
+
+    let switched = false;
+    osmLayer.on("tileerror", () => {
+      if (switched) return;
+      switched = true;
+      map.removeLayer(osmLayer);
+      fallbackLayer.addTo(map);
+    });
+
+    osmLayer.addTo(map);
+
+    markersRef.current = L.layerGroup().addTo(map);
+    mapRef.current = map;
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      markersRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Draw markers whenever centers/selection/user location changes
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = markersRef.current;
+    if (!map || !layer) return;
+
+    layer.clearLayers();
+
+    recyclingCenters.forEach((center) => {
+      const isSelected = selectedCenter?.id === center.id;
+      L.marker([center.location.lat, center.location.lng], {
+        icon: markerIcon(isSelected),
+      })
+        .addTo(layer)
+        .bindPopup(`<strong>${center.name}</strong><br/>${center.address}`);
+    });
+
+    if (userLocation) {
+      L.circleMarker([userLocation.lat, userLocation.lng], {
+        radius: 8,
+        color: "#2563eb",
+        fillColor: "#3b82f6",
+        fillOpacity: 0.9,
+        weight: 2,
+      })
+        .addTo(layer)
+        .bindPopup("Your location");
+    }
+  }, [recyclingCenters, selectedCenter, userLocation]);
+
+  // Recenter map when selection/user location changes
+  useEffect(() => {
+    mapRef.current?.setView([mapCenter.lat, mapCenter.lng], 13, { animate: true });
+  }, [mapCenter.lat, mapCenter.lng]);
 
   useEffect(() => {
     loadLocationData();
@@ -220,13 +304,7 @@ const Location = () => {
 
       <Card className="overflow-hidden rounded-3xl border border-border/50 shadow-lg">
         <div className="relative h-72 w-full">
-          <iframe
-            title="Recycling centers map"
-            src={mapSrc}
-            className="h-full w-full border-0"
-            loading="lazy"
-            referrerPolicy="no-referrer"
-          />
+          <div ref={mapContainerRef} className="h-full w-full" />
           <div className="absolute right-4 top-4 rounded-full bg-background/90 px-3 py-2 text-xs font-medium text-foreground shadow-lg">
             {selectedCenter ? `Viewing: ${selectedCenter.name}` : "Map view"}
           </div>

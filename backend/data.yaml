@@ -1,5 +1,6 @@
-train: data/dataset-resized
-val: data/dataset-resized
+path: data/yolo
+train: images/train
+val: images/val
 
 nc: 6
 names: ['cardboard', 'glass', 'metal', 'paper', 'plastic', 'trash']

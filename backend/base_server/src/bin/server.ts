@@ -1,3 +1,4 @@
+import '../slowbuffer-shim'
 import app from '../app'
 import { bootstrap } from '../bootstrap'
 import config from '../config/config'

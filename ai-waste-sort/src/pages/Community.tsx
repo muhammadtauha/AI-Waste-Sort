@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { getLeaderboard, LeaderboardEntry } from "@/services/gamification";
+import { getCurrentUser } from "@/services/auth";
 import { 
   Trophy,
   TrendingUp,
@@ -35,14 +37,23 @@ const Community = () => {
   const [communityDescription, setCommunityDescription] = useState("");
   const [createdCommunity, setCreatedCommunity] = useState<{ name: string; description: string } | null>(null);
 
-  const leaderboard: LeaderboardEntry[] = [
-    { rank: 1, name: "Sarah Johnson", initials: "SJ", points: 2450, scans: 156 },
-    { rank: 2, name: "Michael Chen", initials: "MC", points: 2280, scans: 142 },
-    { rank: 3, name: "Emma Williams", initials: "EW", points: 2150, scans: 138 },
-    { rank: 4, name: "James Davis", initials: "JD", points: 1980, scans: 125 },
-    { rank: 5, name: "Lisa Anderson", initials: "LA", points: 1850, scans: 118 },
-    { rank: 15, name: "You", initials: "YO", points: 840, scans: 42, isCurrentUser: true },
-  ];
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(true);
+
+  useEffect(() => {
+    const loadLeaderboard = async () => {
+      try {
+        const currentUser = getCurrentUser();
+        const data = await getLeaderboard(currentUser?._id);
+        setLeaderboard(data);
+      } catch (error) {
+        console.error("Failed to load leaderboard:", error);
+      } finally {
+        setLeaderboardLoading(false);
+      }
+    };
+    void loadLeaderboard();
+  }, []);
 
   const topItems: TopItem[] = [
     { category: "Plastic Bottles", count: 3420, percentage: 28 },
@@ -111,16 +122,27 @@ const Community = () => {
           <div className="w-full lg:w-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="rounded-xl bg-secondary p-4 text-center">
               <p className="text-sm uppercase tracking-wide text-muted-foreground">Top Scans</p>
-              <p className="text-2xl font-bold text-foreground">154</p>
+              <p className="text-2xl font-bold text-foreground">
+                {leaderboard.length > 0 ? Math.max(...leaderboard.map((e) => e.scans)) : "—"}
+              </p>
             </div>
             <div className="rounded-xl bg-secondary p-4 text-center">
               <p className="text-sm uppercase tracking-wide text-muted-foreground">Best Points</p>
-              <p className="text-2xl font-bold text-foreground">2,450</p>
+              <p className="text-2xl font-bold text-foreground">
+                {leaderboard.length > 0 ? Math.max(...leaderboard.map((e) => e.points)).toLocaleString() : "—"}
+              </p>
             </div>
           </div>
         </div>
 
         <div className="space-y-3">
+          {leaderboardLoading ? (
+            <p className="text-sm text-muted-foreground py-6 text-center">Loading leaderboard...</p>
+          ) : leaderboard.length === 0 ? (
+            <p className="text-sm text-muted-foreground py-6 text-center">
+              No scores yet — be the first to scan some waste!
+            </p>
+          ) : null}
           {leaderboard.map((entry) => (
             <div
               key={entry.rank}
