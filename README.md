@@ -244,29 +244,60 @@ Faaiz Ahmed
 MERN Stack Developer | Exploring AI & Blockchain
 ## 🚀 Deployment
 
-### Quick Demo Mode (FYP Presentation)
+### Option 1: Vercel Frontend + Local Backend (Recommended for FYP)
 
-For a 10-minute demo without any backend setup, set `VITE_DEMO_MODE=true` and the app runs entirely in the browser with mock data:
+**Best for:** FYP defense with real AI without paying for cloud hosting
 
-- ✅ Login/Register works (accepts any credentials)
-- ✅ AI scanning returns simulated detections
-- ✅ Points, streaks, badges stored in localStorage
-- ✅ Leaderboard shows demo users
-- ✅ Recycling centers with map markers
+**Setup:**
+1. **Run backend locally** on your laptop:
+   ```bash
+   # Terminal 1 - Express API
+   cd backend/base_server
+   npm run dev  # → http://localhost:3000/v1
 
-**To enable:** copy `.env.example` to `.env` and ensure `VITE_DEMO_MODE=true`
+   # Terminal 2 - Python AI service
+   cd backend
+   python -m uvicorn main:app --port 8000  # → http://localhost:8000
+   ```
 
-**Vercel deploy for demo:**
-1. Import `muhammadtauha/AI-Waste-Sort` on Vercel
-2. Root Directory: `ai-waste-sort`
-3. Add env var: `VITE_DEMO_MODE=true`
-4. Deploy — works instantly, no backend needed
+2. **Get your laptop's LAN IP** (for classroom connection):
+   - Windows: `ipconfig` → look for "IPv4 Address" (e.g., `192.168.1.100`)
+   - Mac/Linux: `ifconfig` or `ip a`
 
-### Full Stack Deployment (Production)
+3. **Deploy frontend to Vercel:**
+   - Import `muhammadtauha/AI-Waste-Sort` on Vercel
+   - Root Directory: `ai-waste-sort`
+   - Env vars:
+     - `VITE_DEMO_MODE=false`
+     - `VITE_REST_API_URL=http://YOUR_LAN_IP:3000/v1`
+     - `VITE_AI_API_URL=http://YOUR_LAN_IP:8000`
+   - Deploy
 
-For real backend services (API + AI), you'll need to host Express and FastAPI separately — Vercel can't run them.
+**What you show in defense:**
+- "Frontend deployed on Vercel (global CDN)"
+- "Backend runs locally for this demo (cloud GPU services are expensive)"
+- "Real AI model detecting actual waste items"
 
-#### Backend services → Koyeb (free, no card) or Render
+**CORS note:** Make sure Express CORS in `backend/base_server/src/app.ts` allows your LAN IP range (already configured for `192.168.x.x`).
+
+### Option 2: Demo Mode (Browser-only, no backend)
+
+**Best for:** Quick 10-minute demo without any setup
+
+**Setup:**
+- Set `VITE_DEMO_MODE=true` in `.env`
+- All features work with mock data (login, scan, leaderboard, map)
+- Deploy to Vercel with `VITE_DEMO_MODE=true` env var
+
+**Note:** Teacher may ask "is this real AI?" — use this only if you're short on time.
+
+### Option 3: Full Cloud Deployment (Production)
+
+For real backend services (API + AI) hosted in the cloud, you'll need a service that can run Docker containers:
+
+#### Backend services → Render, Railway, or similar
+
+The repo includes `render.yaml` — a Render Blueprint that creates both backend services automatically:
 
 **Koyeb (recommended — no card required):**
 
