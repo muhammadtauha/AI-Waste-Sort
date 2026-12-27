@@ -162,7 +162,10 @@ export const demoGamificationService = {
 export const demoLocationService = {
     async getCenters(lat?: number, lng?: number) {
         await new Promise(r => setTimeout(r, 300));
-        return DEMO_CENTERS;
+        return {
+            success: true,
+            data: DEMO_CENTERS
+        };
     }
 };
 
