@@ -242,9 +242,31 @@ MIT License
 
 Faaiz Ahmed
 MERN Stack Developer | Exploring AI & Blockchain
-## 🚀 Deployment (Production)
+## 🚀 Deployment
 
-### Backend services → Koyeb (free, no card) or Render
+### Quick Demo Mode (FYP Presentation)
+
+For a 10-minute demo without any backend setup, set `VITE_DEMO_MODE=true` and the app runs entirely in the browser with mock data:
+
+- ✅ Login/Register works (accepts any credentials)
+- ✅ AI scanning returns simulated detections
+- ✅ Points, streaks, badges stored in localStorage
+- ✅ Leaderboard shows demo users
+- ✅ Recycling centers with map markers
+
+**To enable:** copy `.env.example` to `.env` and ensure `VITE_DEMO_MODE=true`
+
+**Vercel deploy for demo:**
+1. Import `muhammadtauha/AI-Waste-Sort` on Vercel
+2. Root Directory: `ai-waste-sort`
+3. Add env var: `VITE_DEMO_MODE=true`
+4. Deploy — works instantly, no backend needed
+
+### Full Stack Deployment (Production)
+
+For real backend services (API + AI), you'll need to host Express and FastAPI separately — Vercel can't run them.
+
+#### Backend services → Koyeb (free, no card) or Render
 
 **Koyeb (recommended — no card required):**
 
@@ -289,11 +311,17 @@ Add `0.0.0.0/0` to the cluster's **Network Access → IP Access List** so Render
 
 ### Frontend → Vercel
 
-1. Import the repo in [vercel.com](https://vercel.com), set **Root Directory** to `ai-waste-sort`
-2. Add env vars (Settings → Environment Variables):
+**For demo mode:**
+1. Import the repo on Vercel, set **Root Directory** to `ai-waste-sort`
+2. Add env var: `VITE_DEMO_MODE=true`
+3. Deploy — works instantly with mock data
+
+**For production (with real backend):**
+1. Set Root Directory to `ai-waste-sort`
+2. Add env vars:
    - `VITE_REST_API_URL` = `https://waste-sort-api.onrender.com/v1`
    - `VITE_AI_API_URL` = `https://waste-sort-ai.onrender.com`
-3. Deploy — Vercel auto-detects Vite, no build config needed
+3. Deploy
 
 ### Verify
 
